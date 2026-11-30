@@ -4,6 +4,7 @@ O histórico recebido é gerado pela regra de progressão; 13º e férias são e
 
 Rodar: streamlit run app.py
 """
+import importlib
 import io
 
 import altair as alt
@@ -11,6 +12,10 @@ import pandas as pd
 import streamlit as st
 
 import calculo as c
+
+# O Streamlit Cloud reexecuta o app.py novo após um push, mas mantém na memória o calculo.py antigo:
+# recarregar garante que os dois estejam na mesma versão.
+c = importlib.reload(c)
 
 st.set_page_config(page_title="Ação de progressão - Cálculo do valor a receber", layout="wide")
 
