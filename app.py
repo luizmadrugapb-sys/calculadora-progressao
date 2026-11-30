@@ -249,8 +249,9 @@ com_honorarios = sb.checkbox(f"6. Descontar {HONORARIOS * 100:g}% de honorários
 MES_FERIAS = 12  # 1/3 de férias estimado em dezembro de cada ano (o mês que ficou mais perto dos valores reais nas fichas testadas)
 
 st.title("Ação de progressão - Cálculo do valor a receber")
-st.caption("Cálculo aproximado, sem as fichas financeiras. Não considera imposto de renda nem contribuição "
-           "previdenciária.")
+st.caption("Simulação feita sem as fichas financeiras e sem consulta ao texto da decisão judicial, com regras "
+           "presumidas: Selic composta, diferenças desde 02/2009, 13º e 1/3 de férias, e prazo da 1ª progressão "
+           "contado do mês de admissão. Não desconta imposto de renda nem previdência.")
 
 # Os campos começam vazios: cada pessoa preenche os próprios dados
 if faltam or mes_paga is None or ano_paga is None:
