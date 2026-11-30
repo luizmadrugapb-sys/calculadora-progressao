@@ -153,6 +153,41 @@ def estilo(chart):
             .configure_legend(labelColor="#c8c8c8", labelFontSize=12, symbolStrokeWidth=3, columnPadding=18))
 
 
+# Listas de mês e ano abrem no item já escolhido, e não no topo (mesma técnica do Cap22). O Streamlit marca o
+# escolhido para o teclado (aria-activedescendant, com o número dele no fim), mas não rola até ele. A lista é
+# virtualizada (só as linhas visíveis existem), por isso a posição sai do número vezes a altura da linha.
+LISTAS_NO_ESCOLHIDO = """<style>.st-key-listas_no_escolhido { display: none; }</style>
+<script>
+(function () {
+  if (window.__listasNoEscolhido) return;
+  window.__listasNoEscolhido = true;
+  document.addEventListener("pointerdown", function (evento) {
+    const campo = evento.target.closest && evento.target.closest('[data-testid="stSelectbox"]');
+    const entrada = campo && campo.querySelector('input[role="combobox"]');
+    if (!entrada || entrada.getAttribute("aria-expanded") === "true") return;   // aberta: o clique a fecha
+    let tentativas = 30;
+    (function rola() {
+      const achado = (entrada.getAttribute("aria-activedescendant") || "").match(/-option-([0-9]+)$/);
+      const id = entrada.getAttribute("aria-controls");
+      const opcoes = id && document.getElementById(id);
+      const linhas = opcoes ? opcoes.querySelectorAll('[role="option"]') : [];
+      const rolagem = linhas.length && [opcoes, ...opcoes.querySelectorAll("*")].find(
+        (e) => e.scrollHeight > e.clientHeight + 1);
+      if (!achado || !rolagem) {
+        if (--tentativas > 0) requestAnimationFrame(rola);
+        return;
+      }
+      const altura = linhas.length > 1
+        ? linhas[1].getBoundingClientRect().top - linhas[0].getBoundingClientRect().top
+        : linhas[0].getBoundingClientRect().height;
+      rolagem.scrollTop = Number(achado[1]) * altura;
+    })();
+  }, true);
+})();
+</script>"""
+with st.container(key="listas_no_escolhido"):
+    st.html(LISTAS_NO_ESCOLHIDO, unsafe_allow_javascript=True)
+
 # ---- barra lateral: as 4 informações -------------------------------------------
 sb = st.sidebar
 sb.header("Seus dados")
