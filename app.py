@@ -543,16 +543,20 @@ with aba_mes:
 
 # ---- como é calculado ---------------------------------------------------------
 with aba_met:
-    # Tabelas dos dois cargos; as do cargo escolhido na barra lateral vêm primeiro, marcadas
-    for cg in sorted(c.TABELAS, key=lambda k: k != cargo):
+    def tabelas_do_cargo(cg: str, marca: str = "") -> None:
         t13, t20 = c.TABELAS[cg]
-        marca = " · usada no cálculo" if cg == cargo else ""
         secao(f"Subsídio de {cg} · 13 níveis, até 12/2024{marca}")
         st.dataframe(pd.DataFrame({mes_ano(k): v for k, v in t13.items()}, index=c.L13).style.format(br),
                      width="stretch")
         secao(f"Subsídio de {cg} · 20 níveis, a partir de 01/2025{marca}")
         st.dataframe(pd.DataFrame({mes_ano(k): v for k, v in t20.items()}, index=c.L20).style.format(br),
                      width="stretch")
+
+    # As do cargo escolhido na barra lateral ficam à vista; as do outro cargo, num expander
+    tabelas_do_cargo(cargo, " · usada no cálculo")
+    for outro in (cg for cg in c.TABELAS if cg != cargo):
+        with st.expander(f"Tabelas de subsídio de {c.CARGOS[outro]}"):
+            tabelas_do_cargo(outro)
     st.caption("Cada coluna vale a partir do mês indicado. 2008 a 2013: MP 440/2008, Lei 11.890/2008 e "
                "Lei 12.775/2012; 2016 a 2019: Lei 13.327/2016; 2023: MP 1.170/2023; 2025 e 2026: MP 1.286/2024 e "
                "Lei 15.141/2025.")
