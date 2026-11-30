@@ -44,6 +44,31 @@ T20 = {
                 27759.21, 28544.73, 29352.48, 30183.08, 31037.19, 32818.59, 33747.27, 34702.24, 35684.22, 36694.00],
 }
 
+# Técnico Federal de Finanças e Controle: mesmas leis e mesmas datas de vigência (planilha enviada pelo usuário)
+T13_TEC = {
+    (2008, 7): [4887.27, 5024.12, 5174.84, 5381.83, 5516.38, 5626.71, 5851.77, 6027.33, 6208.15, 6518.55, 6714.11, 6915.53, 7123.00],
+    (2009, 7): [4896.25, 5043.14, 5194.43, 5402.21, 5564.28, 5731.20, 6075.08, 6269.48, 6470.10, 6858.31, 7077.77, 7304.26, 7538.00],
+    (2010, 7): [4917.28, 5069.72, 5226.88, 5739.19, 5917.11, 6100.54, 6698.48, 6906.13, 7120.22, 7583.04, 7818.11, 8060.48, 8449.13],
+    (2013, 1): [5163.14, 5323.21, 5488.22, 6026.15, 6212.97, 6405.57, 7033.40, 7251.44, 7476.23, 7962.19, 8209.02, 8463.50, 8871.59],
+    (2014, 1): [5416.14, 5584.04, 5757.15, 6321.43, 6517.40, 6719.44, 7378.04, 7606.76, 7842.57, 8352.34, 8611.26, 8878.22, 9306.29],
+    (2015, 1): [5692.36, 5868.83, 6050.76, 6643.82, 6849.79, 7062.13, 7754.32, 7994.70, 8242.54, 8778.31, 9050.43, 9331.00, 9780.92],
+    (2016, 8): [6005.44, 6191.62, 6383.55, 7009.23, 7226.53, 7450.55, 8180.81, 8434.41, 8695.88, 9261.12, 9548.20, 9844.21, 10318.87],
+    (2017, 1): [6424.57, 6623.74, 6829.08, 7498.42, 7730.89, 7970.54, 8751.77, 9023.07, 9302.79, 9907.47, 10214.60, 10531.26, 11039.05],
+    (2018, 1): [6851.13, 7063.53, 7282.49, 7996.28, 8244.18, 8499.74, 9332.84, 9622.15, 9920.44, 10565.28, 10892.79, 11230.48, 11771.99],
+    (2019, 1): [7283.31, 7509.10, 7741.88, 8500.69, 8764.23, 9035.92, 9921.56, 10229.13, 10546.24, 11231.75, 11579.92, 11938.91, 12514.58],
+    (2023, 5): [7938.81, 8184.92, 8438.65, 9265.75, 9553.01, 9849.15, 10814.50, 11149.75, 11495.40, 12242.61, 12622.11, 13013.41, 13640.89],
+}
+T20_TEC = {
+    (2025, 1): [7453.62, 7698.77, 7951.98, 8213.51, 8483.65, 9050.88, 9348.56, 9656.03, 9973.61, 10301.64,
+                10990.42, 11351.89, 11725.25, 12110.89, 12509.21, 13345.59, 13784.52, 14237.89, 14706.17, 15189.85],
+    (2026, 4): [8300.00, 8572.98, 8854.95, 9146.18, 9447.00, 10078.63, 10410.12, 10752.50, 11106.15, 11471.42,
+                12238.41, 12640.93, 13056.69, 13486.12, 13929.67, 14861.02, 15349.80, 15854.65, 16376.10, 16914.70],
+}
+
+AUDITOR, TECNICO = "Auditor", "Técnico"
+CARGOS = {AUDITOR: "Auditor Federal de Finanças e Controle", TECNICO: "Técnico Federal de Finanças e Controle"}
+TABELAS = {AUDITOR: (T13, T20), TECNICO: (T13_TEC, T20_TEC)}   # (13 níveis, 20 níveis) de cada cargo
+
 Ym = tuple[int, int]
 
 
@@ -86,17 +111,18 @@ def nome_na_data(idx20: int, ym: Ym) -> str:
     return L13[min(max(idx20 - OFFSET, 0), 12)]
 
 
-def nome_e_valor(ym: Ym, idx20: int) -> tuple[str, int, float]:
-    """Nome do nível, nº do nível e subsídio no mês, para um índice da escala de 20."""
+def nome_e_valor(ym: Ym, idx20: int, cargo: str = AUDITOR) -> tuple[str, int, float]:
+    """Nome do nível, nº do nível e subsídio do cargo no mês, para um índice da escala de 20."""
+    t13, t20 = TABELAS[cargo]
     if ym < PRIMEIRA_TABELA:
         raise ValueError(f"Não há tabela de subsídio cadastrada antes de {ym_str(PRIMEIRA_TABELA)}.")
     if ym >= INICIO_20:
-        k = max(k for k in T20 if k <= ym)
+        k = max(k for k in t20 if k <= ym)
         idx20 = min(idx20, 19)
-        return L20[idx20], idx20 + 1, T20[k][idx20]
-    k = max(k for k in T13 if k <= ym)
+        return L20[idx20], idx20 + 1, t20[k][idx20]
+    k = max(k for k in t13 if k <= ym)
     i = min(max(idx20 - OFFSET, 0), 12)
-    return L13[i], i + 1, T13[k][i]
+    return L13[i], i + 1, t13[k][i]
 
 
 # ---- entradas ---------------------------------------------------------------
@@ -187,6 +213,7 @@ class Parametros:
     selic: dict[str, float] = field(default_factory=dict)
     mes_ferias: int = 1                     # só no modo estimado: mês em que o 1/3 de férias é pago todo ano
     inicio: Ym = INICIO_DIFERENCAS          # diferenças antes deste mês não entram
+    cargo: str = AUDITOR                    # tabela de subsídio: AUDITOR ou TECNICO
 
 
 @dataclass
@@ -272,8 +299,8 @@ def calcular(p: Parametros) -> Resultado:
                       f"{ym_str(desde)} a {ym_str(add(PRIMEIRA_TABELA, -1))} não foram calculadas.")
     while ym <= p.fim:
         ip, idv = idx_pago(ym), idx_pago(add(ym, shift))
-        np_, nnp, vp = nome_e_valor(ym, ip)
-        nd, nnd, vd = nome_e_valor(ym, idv)
+        np_, nnp, vp = nome_e_valor(ym, ip, p.cargo)
+        nd, nnd, vd = nome_e_valor(ym, idv, p.cargo)
         if ym == p.admissao and p.dia_admissao > 1:     # mês proporcional
             fr = (30 - p.dia_admissao + 1) / 30
             vp, vd = _trunc(vp * fr), _trunc(vd * fr)

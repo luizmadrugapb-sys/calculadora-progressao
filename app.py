@@ -154,8 +154,10 @@ sb.header("Seus dados")
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
          "novembro", "dezembro"]
 ANOS = list(range(FIM[0], 1989, -1))
+cargo = sb.radio("1. Cargo", list(c.CARGOS), index=0, horizontal=True,
+                 help="Define a tabela de subsídio usada no cálculo: Auditor ou Técnico Federal de Finanças e Controle.")
 # Admissão só com mês e ano: o dia não muda o resultado (no mês de admissão ainda não há diferença)
-sb.markdown('<div class="rotulo-duplo" style="cursor: default">1. Admissão</div>', unsafe_allow_html=True)
+sb.markdown('<div class="rotulo-duplo" style="cursor: default">2. Admissão</div>', unsafe_allow_html=True)
 col_am, col_aa = sb.columns([1, 1])
 mes_adm = col_am.selectbox("Mês da admissão", MESES, index=None, placeholder="mês", label_visibility="collapsed")
 ano_adm = col_aa.selectbox("Ano da admissão", ANOS, index=None, placeholder="ano", label_visibility="collapsed")
@@ -164,14 +166,14 @@ adm_ym = None if faltam else (int(ano_adm), MESES.index(mes_adm) + 1)
 MESES_PROGRESSAO = {"março": 3, "setembro": 9}   # as progressões só acontecem nesses meses
 # Um rótulo só para mês e ano, para as duas caixas ficarem na mesma linha
 sb.markdown('<div class="rotulo-duplo" title="Progressões só acontecem em março e setembro. Veja na ficha '
-            'financeira o primeiro mês com o subsídio do nível A-II.">2. Recebeu a 1ª progressão em '
+            'financeira o primeiro mês com o subsídio do nível A-II.">3. Recebeu a 1ª progressão em '
             '<span class="dica">?</span></div>', unsafe_allow_html=True)
 col_m, col_a = sb.columns([1, 1])
 mes_paga = col_m.selectbox("Mês", list(MESES_PROGRESSAO), index=None, placeholder="mês",
                            label_visibility="collapsed")
 ano_paga = col_a.selectbox("Ano", ANOS, index=None, placeholder="ano",
                            label_visibility="collapsed")
-regra_op = sb.radio("3. Regra de progressão", [*REGRAS, PERSONALIZAR],
+regra_op = sb.radio("4. Regra de progressão", [*REGRAS, PERSONALIZAR],
                     help="Quantos meses levou cada passo da sua carreira:\n"
                          "- **18/12**: 18 meses para subir de número (A-I → A-II) e 12 para mudar de letra "
                          "(A-III → B-I).\n"
@@ -234,16 +236,16 @@ if regra_op == PERSONALIZAR:
             caixa.caption("Mudança de letra é sempre 12 meses. A partir de 01/2025, vale a tabela de 20 níveis "
                           "(ex.: C-I passou a C-IV).")
 com_reflexos = sb.checkbox(
-    "4. Incluir 13º e 1/3 de férias", True,
+    "5. Incluir 13º e 1/3 de férias", True,
     help="Valores estimados, sem as fichas: 50% do 13º em junho e o restante em novembro; 1/3 de férias uma vez "
          "por ano, em dezembro, a partir de 12 meses de exercício. A diferença é o valor sobre o nível devido menos "
          "o valor sobre o nível recebido. O mês real das férias muda pouco o total (até ~2%).")
-com_honorarios = sb.checkbox(f"5. Descontar {HONORARIOS * 100:g}% de honorários advocatícios", True)
+com_honorarios = sb.checkbox(f"6. Descontar {HONORARIOS * 100:g}% de honorários advocatícios", True)
 MES_FERIAS = 12  # 1/3 de férias estimado em dezembro de cada ano (o mês que ficou mais perto dos valores reais nas fichas testadas)
 
 st.title("Ação de progressão - Cálculo do valor a receber")
 st.caption("Cálculo aproximado, sem as fichas financeiras. Não considera imposto de renda nem contribuição "
-           "previdenciária. Usa as tabelas de Auditor Federal de Finanças e Controle; não vale para Técnicos.")
+           "previdenciária.")
 
 # Os campos começam vazios: cada pessoa preenche os próprios dados
 if faltam or mes_paga is None or ano_paga is None:
@@ -276,7 +278,7 @@ if not erro:
         res = c.calcular(c.Parametros(
             admissao=adm, intersticio_1=progressao, historico=hist, fim=FIM,
             reflexos=c.REFLEXOS_ESTIMADO if com_reflexos else c.REFLEXOS_NAO, atualizar_ate=ATUALIZAR_ATE,
-            selic=c.ler_selic(), mes_ferias=MES_FERIAS))
+            selic=c.ler_selic(), mes_ferias=MES_FERIAS, cargo=cargo))
     except Exception as e:
         erro = str(e)
 
@@ -500,13 +502,15 @@ with aba_mes:
 
 # ---- como é calculado ---------------------------------------------------------
 with aba_met:
-    secao("Tabelas de subsídio de Auditor · 13 níveis, até 12/2024")
-    st.dataframe(pd.DataFrame({mes_ano(k): v for k, v in c.T13.items()}, index=c.L13).style.format(br),
+    t13, t20 = c.TABELAS[cargo]
+    secao(f"Tabelas de subsídio de {cargo} · 13 níveis, até 12/2024")
+    st.dataframe(pd.DataFrame({mes_ano(k): v for k, v in t13.items()}, index=c.L13).style.format(br),
                  width="stretch")
     st.caption("Cada coluna vale a partir do mês indicado. 2008 a 2013: MP 440/2008, Lei 11.890/2008 e "
-               "Lei 12.775/2012 (Anexo IV-a).")
-    secao("Tabelas de subsídio de Auditor · 20 níveis, a partir de 01/2025")
-    st.dataframe(pd.DataFrame({mes_ano(k): v for k, v in c.T20.items()}, index=c.L20).style.format(br),
+               "Lei 12.775/2012; 2016 a 2019: Lei 13.327/2016; 2023: MP 1.170/2023; 2025 e 2026: MP 1.286/2024 e "
+               "Lei 15.141/2025. Para ver a tabela do outro cargo, troque o cargo na barra lateral.")
+    secao(f"Tabelas de subsídio de {cargo} · 20 níveis, a partir de 01/2025")
+    st.dataframe(pd.DataFrame({mes_ano(k): v for k, v in t20.items()}, index=c.L20).style.format(br),
                  width="stretch")
 
     secao("Selic mensal (%)")
@@ -530,6 +534,8 @@ with aba_met:
   escolhidos em cada subida de número, e 12 nas letras.
 - **13º e 1/3 de férias**: estimados; 13º com metade em junho e o resto em novembro; 1/3 de férias em dezembro.
 - **Selic composta**: saldo do mês = saldo anterior × (1 + Selic do mês anterior) + diferenças do mês.
+- **Cargo**: a tabela de subsídio é a do cargo escolhido (Auditor ou Técnico Federal de Finanças e Controle);
+  a regra de progressão e a transposição para 20 níveis em 01/2025 são as mesmas nos dois.
 - **Honorários advocatícios**: {HONORARIOS * 100:g}% sobre o total corrigido, pagos ao escritório.
 - **Período**: diferenças de {mes_ano(c.INICIO_DIFERENCAS)} (ou da admissão, se posterior) até {mes_ano(FIM)};
   correção pela Selic até {mes_ano(ATUALIZAR_ATE)}.
