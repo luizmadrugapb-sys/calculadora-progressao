@@ -45,6 +45,8 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap');
 html, body, [class*="css"], .stMarkdown, .stTabs button { font-family: 'DM Sans', sans-serif; }
 h1 { font-weight: 600 !important; letter-spacing: -0.01em; }
+/* Menos espaço acima do título (o padrão do Streamlit é 6rem); sobra o suficiente para a barra do topo */
+[data-testid="stMainBlockContainer"] { padding-top: 2.5rem; }
 .secao { font-size: 11px; font-weight: 600; color: #9a9a9a; letter-spacing: 0.08em; text-transform: uppercase;
          margin: 1.6rem 0 0.6rem; padding-bottom: 6px; border-bottom: 1px solid #404040; }
 .mg { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 8px; }
